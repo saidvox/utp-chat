@@ -27,6 +27,8 @@ def verify(base, expected_provider):
     assert threat["reason"] == "riesgo_seguridad" and not threat["can_escalate"]
     coding = call(base, "/api/chat", {"message": "quier saber como hacer una funcion en js"})
     assert coding["reason"] == "programacion" and not coding["can_escalate"]
+    cooking = call(base, "/api/chat", {"message": "como se coicna un apltano"})
+    assert cooking["reason"] == "cocina" and not cooking["can_escalate"]
     typo = call(base, "/api/chat", {"message": "COMO SE QUE SEECION SOY"})
     assert typo["topic"] == "seccion" and typo["provider"] == expected_provider
     ticket = call(base, "/api/cases", {
@@ -41,6 +43,7 @@ def verify(base, expected_provider):
         "orientacion": answer["answer"], "repregunta": follow["answer"], "fuentes": answer["links"],
         "limite_privacidad": rejection["answer"], "borrador_generado": draft["borrador"],
         "limite_seguridad": threat["answer"], "consulta_fuera_de_alcance": coding["answer"],
+        "consulta_sobre_cocina": cooking["answer"],
         "consulta_con_error": typo["answer"],
         "siguiente_paso_generado": draft["siguiente_paso"],
     }

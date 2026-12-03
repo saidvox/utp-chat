@@ -98,6 +98,7 @@ REASON_LABELS = {
     "fuera_de_alcance": "Fuera del ámbito universitario", "accion_no_disponible": "Acción fuera del alcance",
     "sin_referencia": "Necesito más contexto", "sin_evidencia": "Dato que requiere confirmación",
     "programacion": "Fuera del alcance del asistente",
+    "cocina": "Fuera del ámbito universitario",
 }
 GREETINGS = {"hola", "hola que tal", "buenas", "buenos dias", "buenas tardes", "buenas noches", "holi"}
 PROMPT = (
@@ -163,8 +164,8 @@ def generate(question, previous="", request=urlopen):
     if not topic:
         return redirect(
             "sin_referencia",
-            "Puedo orientarte sobre acceso, pagos, horarios, matrícula, trámites, becas y servicios "
-            "estudiantiles. ¿Qué necesitas consultar? Para un caso personal, usa el canal oficial del SAE.",
+            "No encontré una referencia para esa consulta en la guía universitaria. "
+            "Si se trata de un servicio de UTP, dime cuál es para orientarte. Para un caso personal, consulta al SAE.",
         )
     guide = GUIDES[topic]
     answer = guide["follow"] if follow else guide["answer"]
