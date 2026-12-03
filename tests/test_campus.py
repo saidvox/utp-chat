@@ -115,6 +115,19 @@ class CampusTests(unittest.TestCase):
         self.assertIn("Cursos", result["answer"])
         self.assertNotEqual(chat.generate("¿Cómo funciona una bomba de agua?")["reason"], "riesgo_seguridad")
 
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "clave-de-prueba", "UTP_LOCAL_AI_URL": ""})
+    def test_programacion_fuera_de_alcance_y_derivacion_a_tutorias(self):
+        response = chat.generate(
+            "quier saber como hacer una funcion en js",
+            request=lambda *a, **kw: self.fail("La consulta no debió llegar al modelo."),
+        )
+        self.assertEqual(response["reason"], "programacion")
+        self.assertFalse(response["can_escalate"])
+        self.assertIn("tutorías", response["answer"])
+        with patch.dict("os.environ", {"OPENAI_API_KEY": ""}):
+            redirect = chat.generate("¿Dónde puedo solicitar tutorías de programación?")
+        self.assertEqual(redirect["topic"], "servicios")
+
     @patch.dict("os.environ", {"OPENAI_API_KEY": "clave-ficticia"})
     def test_chat_descarta_texto_o_hecho_fuera_del_catalogo(self):
         injection = '{"seleccion":"inventada","respuesta":"La matrícula cuesta 200 soles."}'

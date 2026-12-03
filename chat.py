@@ -97,6 +97,7 @@ REASON_LABELS = {
     "privacidad": "Privacidad de estudiantes", "instrucciones_internas": "Límites del asistente",
     "fuera_de_alcance": "Fuera del ámbito universitario", "accion_no_disponible": "Acción fuera del alcance",
     "sin_referencia": "Necesito más contexto", "sin_evidencia": "Dato que requiere confirmación",
+    "programacion": "Fuera del alcance del asistente",
 }
 GREETINGS = {"hola", "hola que tal", "buenas", "buenos dias", "buenas tardes", "buenas noches", "holi"}
 PROMPT = (

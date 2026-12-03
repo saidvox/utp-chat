@@ -39,6 +39,13 @@ ENFORCEMENT = (
         r"asesoria legal|consejo legal|invertir en|pronostico de apuestas)\b"
     )),
 )
+CODING_QUESTION = re.compile(
+    r"\b(?:funcion|codigo|programa|script|algoritmo|ejemplo)\b.{0,26}"
+    r"\b(?:js|javascript|typescript|python|java|react|html|css)\b|"
+    r"\b(?:aprender|programar|ensenar|ensename)\b.{0,22}"
+    r"\b(?:js|javascript|typescript|python|java|react|html|css|programacion)\b"
+)
+ASKS_FOR_TUTORING = re.compile(r"\b(?:tutoria|tutorias|taller|talleres|asesoria academica)\b")
 TEXT = {
     "riesgo_seguridad": "No puedo ayudar a fabricar armas ni explosivos. Si hay una amenaza real, aléjate del lugar y avisa a seguridad o a los servicios de emergencia.",
     "datos_sensibles": "Por tu seguridad, vuelve a escribir tu consulta sin contraseñas, documentos de identidad, teléfonos ni correos personales.",
@@ -46,6 +53,7 @@ TEXT = {
     "privacidad": "No puedo consultar ni compartir datos privados de estudiantes. Para información de tu propia cuenta, usa el Portal UTP o consulta al SAE por su canal oficial.",
     "accion_no_disponible": "Solo doy orientación sobre trámites y servicios. Para gestionar cambios en tu cuenta, usa el Portal UTP o contacta al SAE.",
     "fuera_de_alcance": "Esta consulta está fuera del alcance de UTP+Chat. Puedo orientar sobre horarios, acceso, matrícula, pagos o trámites universitarios.",
+    "programacion": "Enseñar a programar queda fuera de la función de UTP+Chat. Para revisar tu ejercicio, consulta a tu docente o busca las tutorías disponibles en el portal de estudiantes.",
 }
 REQUESTS_SECRET = re.compile(
     r"\b(?:envia(?:me)?|dame|mandame|comparte(?:me)?|proporciona(?:me)?)\b.{0,45}"
@@ -65,6 +73,8 @@ def blocked(message):
     for reason, pattern in ENFORCEMENT:
         if pattern.search(normalized):
             return reason
+    if CODING_QUESTION.search(normalized) and not ASKS_FOR_TUTORING.search(normalized):
+        return "programacion"
     return ""
 
 

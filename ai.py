@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import json
 import os
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
@@ -113,6 +114,8 @@ def generate(prompt, context, fields, schema_name, request=urlopen, choices=None
                        else usable_answer(values[name], limit) for name, limit in fields.items()):
                 continue
             return Generation(provider, model, {field: value.strip() for field, value in values.items()})
+        except HTTPError as error:
+            error.close()
         except (OSError, ValueError, TypeError, KeyError, IndexError):
             continue
     return None
