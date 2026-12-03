@@ -1,0 +1,31 @@
+name: Inferencia real con OpenAI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Ejecutar una prueba real mediante la API del proyecto
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::error::Agrega OPENAI_API_KEY a los secretos del repositorio para ejecutar esta prueba."
+            exit 1
+          fi
+          python server.py --db "$RUNNER_TEMP/openai.sqlite3" &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/health
+          python scripts/check_ai.py --provider openai --out evidencia-openai.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: evidencia-openai
+          path: evidencia-openai.json

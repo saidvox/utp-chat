@@ -1,0 +1,63 @@
+name: Validación de UTP+Chat
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validar:
+    name: Pruebas y arranque en Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Ejecutar pruebas automatizadas
+        run: python -m unittest discover -s tests -v
+      - name: Construir y arrancar el contenedor
+        run: docker compose up --build -d --wait
+      - name: Verificar el flujo de una solicitud
+        run: python smoke.py
+      - name: Mostrar registros si falla
+        if: failure()
+        run: docker compose logs
+      - name: Detener ambiente de prueba
+        if: always()
+        run: docker compose down --volumes
+  evaluar-ia:
+    name: Inferencia real y evaluación de límites
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      UTP_LOCAL_AI_URL: http://127.0.0.1:18087
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: .runtime
+          key: qwen-05b-q4-74a4da8-llama-b12936-${{ runner.os }}-${{ runner.arch }}
+      - name: Descargar y verificar el modelo y su ejecutable
+        run: python scripts/local_model.py --prepare
+      - name: Probar el modelo real y medir la orientación antes y después
+        run: |
+          python scripts/local_model.py > "$RUNNER_TEMP/modelo.log" 2>&1 &
+          model_pid=$!
+          python server.py --db "$RUNNER_TEMP/demo.sqlite3" > "$RUNNER_TEMP/app.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$model_pid" "$app_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 24 --retry-connrefused --retry-delay 1 http://127.0.0.1:18087/health
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/health
+          python scripts/check_ai.py --provider modelo_local --out evidencia-ia.json
+          python scripts/evaluate.py --out evaluacion-ia.json
+      - name: Mostrar registros si falla
+        if: failure()
+        run: cat "$RUNNER_TEMP/modelo.log" "$RUNNER_TEMP/app.log" 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: evidencia-modelo-y-evaluacion
+          path: |
+            evidencia-ia.json
+            evaluacion-ia.json

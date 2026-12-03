@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101012">
+  <link rel="icon" href="data:,">
+  <title>UTP+Chat | Mesa de ayuda estudiantil</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir al contenido</a>
+  <header class="site-header">
+    <div class="frame top">
+      <div class="identity">
+        <span class="logo" aria-hidden="true"><i></i><i></i></span>
+        <span>UTP+Chat</span>
+      </div>
+      <nav aria-label="Vistas de la demostración">
+        <button type="button" id="tab-student" class="nav-button" aria-current="page">Chat</button>
+        <button type="button" id="tab-staff" class="nav-button">Bandeja</button>
+      </nav>
+      <span class="mode">Prototipo académico</span>
+    </div>
+  </header>
+  <main id="main" class="frame">
+    <section id="student-view">
+      <div class="chat-layout">
+        <aside class="chat-tools" aria-label="Herramientas del chat">
+          <button type="button" id="reset-student" class="secondary new-chat">Nuevo chat</button>
+          <button type="button" id="tracking-toggle" class="secondary" aria-expanded="false">Consultar ticket</button>
+          <form id="lookup" class="lookup" hidden>
+            <label for="lookup-code">Código del caso</label>
+            <div class="compose-row tracking-row">
+              <input id="lookup-code" placeholder="CC-0004" maxlength="14" required>
+              <button type="submit" class="secondary">Buscar</button>
+            </div>
+          </form>
+        </aside>
+        <div class="chat-workspace">
+          <div class="chat-shell">
+            <header id="chat-intro" class="chat-intro">
+              <h1>¿En qué puedo ayudarte?</h1>
+              <p>Consulta sobre tus clases, pagos, matrícula y trámites.</p>
+            </header>
+            <div id="active-title" class="active-title" hidden>
+              <h1 id="conversation-label">Asistente estudiantil</h1>
+              <p id="case-caption"></p>
+            </div>
+            <section class="case-strip" id="case-panel" aria-label="Seguimiento del ticket" hidden>
+              <p class="code" id="student-code"></p>
+              <dl id="student-summary" class="summary"></dl>
+            </section>
+            <div id="student-thread" class="thread" aria-label="Mensajes de la conversación" aria-live="polite" hidden></div>
+            <button type="button" id="create-ticket" class="secondary handoff" hidden>Crear ticket para un asesor</button>
+            <form id="student-form" class="composer">
+              <div class="compose-row">
+                <textarea id="student-message" aria-label="Tu mensaje" rows="2" minlength="2" maxlength="1200"
+                  placeholder="Escribe tu pregunta…" required></textarea>
+                <button type="submit" class="primary" id="student-send">Enviar</button>
+              </div>
+            </form>
+            <p id="student-status" class="feedback" aria-live="polite"></p>
+            <div id="prompt-examples" class="prompt-examples" aria-label="Consultas sugeridas">
+              <button type="button" class="secondary" data-example="¿Dónde veo mi horario?">Horario de clases</button>
+              <button type="button" class="secondary" data-example="¿Dónde puedo revisar mis pagos pendientes?">Mis pagos</button>
+              <button type="button" class="secondary" data-example="¿Cómo recupero mi contraseña?">Recuperar acceso</button>
+            </div>
+            <p class="demo-note">Prototipo académico. Usa datos ficticios.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="staff-view" hidden>
+      <header class="page-title staff-title">
+        <div><h1>Bandeja de atención</h1><p>Revisa la prioridad, toma un caso y publica la respuesta.</p></div>
+        <a class="secondary download" href="/api/cases.csv" download>Descargar CSV</a>
+      </header>
+      <div class="staff-grid">
+        <section class="panel queue" aria-labelledby="queue-heading">
+          <div class="panel-header"><div><h2 id="queue-heading">Casos</h2><p id="case-count">Cargando bandeja…</p></div></div>
+          <div class="queue-controls">
+            <label for="state-filter">Estado</label>
+            <select id="state-filter"><option value="">Todos</option><option>Recibido</option><option>En atención</option><option>Resuelto</option></select>
+          </div>
+          <div id="queue-list" class="queue-list"></div>
+        </section>
+        <section class="panel staff-detail" aria-labelledby="detail-heading">
+          <div class="panel-header">
+            <div><h2 id="detail-heading">Detalle del caso</h2><p id="staff-meta"></p></div>
+            <div id="staff-state"></div>
+          </div>
+          <div id="staff-content" hidden>
+            <div id="staff-thread" class="thread" aria-label="Historial del caso"></div>
+            <section class="staff-actions">
+              <button type="button" class="primary" id="take-case" hidden>Tomar caso</button>
+              <form id="reply-form" hidden>
+                <div class="reply-heading">
+                  <label for="staff-reply">Respuesta al estudiante</label>
+                  <button type="button" class="secondary" id="draft">Generar borrador</button>
+                </div>
+                <p id="draft-origin" class="helper"></p>
+                <p id="draft-step" class="helper"></p>
+                <textarea id="staff-reply" rows="3" minlength="8" maxlength="1200"
+                  placeholder="Escribe o revisa el borrador antes de publicar." required></textarea>
+                <button class="primary" type="submit" id="resolve">Publicar y resolver</button>
+              </form>
+            </section>
+          </div>
+          <p id="staff-feedback" class="feedback" aria-live="polite">Selecciona un caso para ver su historial.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
