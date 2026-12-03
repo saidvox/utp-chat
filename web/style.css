@@ -109,6 +109,8 @@ button:disabled { opacity: .65; cursor: wait; }
 .sources { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; align-items: center; font-size: 12px; }
 .sources a { color: #ffa6af; text-underline-offset: 3px; }
 .sources .origin { color: var(--muted); }
+.chat-shell .bubble .decision { margin-top: 7px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.chat-shell .pending { color: var(--muted); font-size: 14px; }
 .chat-shell .composer { padding: 7px; border: 1px solid var(--line); background: var(--surface); border-radius: calc(var(--radius) * 1.4); }
 .chat-shell .composer:focus-within { border-color: #7e5058; }
 .chat-shell .composer textarea { border: 0; background: none; min-height: 50px; outline: none; }

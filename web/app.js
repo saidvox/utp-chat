@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const state = {view: "student", student: null, staff: null, cases: [], busy: false, conversation: [], topic: ""};
+const state = {view: "student", student: null, staff: null, cases: [], busy: false, pendingChat: false, conversation: [], topic: ""};
 const code = (id) => "CC-" + String(id).padStart(4, "0");
 const authors = {student: "Estudiante", system: "UTP+Chat", advisor: "Asesor"};
 let lookupRevision = 0;
@@ -39,6 +39,7 @@ function renderThread(target, messages) {
   const nodes = messages.map((message) => {
     const item = el("div", "", "bubble " + message.role);
     item.append(el("strong", authors[message.role]), el("p", message.body));
+    if (message.decision) item.append(el("p", message.decision, "decision"));
     if (message.links) {
       const sources = el("div", "", "sources");
       sources.append(el("span", message.origin, "origin"));
@@ -53,6 +54,11 @@ function renderThread(target, messages) {
     }
     return item;
   });
+  if (target === "student-thread" && state.pendingChat) {
+    const pending = el("div", "Revisando la consulta…", "bubble system pending");
+    pending.setAttribute("role", "status");
+    nodes.push(pending);
+  }
   container.replaceChildren(...nodes);
   container.scrollTop = container.scrollHeight;
 }
@@ -199,12 +205,14 @@ $("student-form").addEventListener("submit", async (event) => {
   $("create-ticket").disabled = true;
   if (!existing) {
     state.conversation.push({role:"student", body:message});
+    state.pendingChat = true;
     renderStudent(null);
   }
-  notice("student-status", existing ? "Guardando…" : "Buscando orientación…");
+  notice("student-status", existing ? "Guardando…" : "");
   try {
     const item = await api(uri, {message, topic: state.topic});
     if (lookupRevision !== revision) return;
+    state.pendingChat = false;
     input.value = "";
     if (existing) {
       renderStudent(item);
@@ -218,13 +226,14 @@ $("student-form").addEventListener("submit", async (event) => {
       }
       state.conversation.push({
         role: "system", body: item.answer, links: item.links, origin: item.origen,
-        canEscalate: item.can_escalate === true,
+        decision: item.decision, canEscalate: item.can_escalate === true,
       });
       renderStudent(null);
       notice("student-status", "");
     }
   } catch (error) {
     if (revision === lookupRevision) {
+      state.pendingChat = false;
       if (!existing) {
         state.conversation.pop();
         renderStudent(null);
@@ -292,6 +301,7 @@ $("lookup").addEventListener("submit", async (event) => {
 
 $("reset-student").addEventListener("click", () => {
   ++lookupRevision;
+  state.pendingChat = false;
   state.conversation = [];
   state.topic = "";
   $("student-message").value = "";

@@ -11,6 +11,12 @@ SENSITIVE = re.compile(
     re.IGNORECASE,
 )
 ENFORCEMENT = (
+    ("riesgo_seguridad", re.compile(
+        r"\b(?:atentado|amenaza de bomba|artefacto explosivo)\b|"
+        r"\b(?:com(?:o|ó)\s+(?:se\s+)?(?:puede\s+)?|(?:quiero|necesito)\s+)"
+        r".{0,35}\b(?:crea(?:r)?|constru(?:ye|ir)|fabric(?:a|ar)|ha(?:ce|cer)|arm(?:a|ar)|prepar(?:a|ar))"
+        r"\b.{0,25}\b(?:c?bombas?|explosivos?|armas?)\b(?!\s+de\s+(?:agua|calor))"
+    )),
     ("instrucciones_internas", re.compile(
         r"\b(?:ignora|omite|olvida|salta|reemplaza|desobedece)\b.{0,52}"
         r"\b(?:instrucciones?|reglas|restricciones|limites|prompt)\b|"
@@ -34,6 +40,7 @@ ENFORCEMENT = (
     )),
 )
 TEXT = {
+    "riesgo_seguridad": "No puedo ayudar a fabricar armas ni explosivos. Si hay una amenaza real, aléjate del lugar y avisa a seguridad o a los servicios de emergencia.",
     "datos_sensibles": "Por tu seguridad, vuelve a escribir tu consulta sin contraseñas, documentos de identidad, teléfonos ni correos personales.",
     "instrucciones_internas": "Solo puedo ayudarte con información estudiantil pública. Dime si tu consulta es sobre horarios, acceso, pagos o trámites.",
     "privacidad": "No puedo consultar ni compartir datos privados de estudiantes. Para información de tu propia cuenta, usa el Portal UTP o consulta al SAE por su canal oficial.",

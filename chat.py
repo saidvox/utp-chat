@@ -1,5 +1,7 @@
 """Orientación conversacional basada en páginas públicas de UTP."""
 from collections import OrderedDict
+from difflib import SequenceMatcher
+import re
 from urllib.request import urlopen
 
 import ai
@@ -9,6 +11,8 @@ from triage import plain, includes
 FAQ = ("Preguntas frecuentes del SAE", "https://www.utp.edu.pe/estudiantes/sae/preguntas-frecuentes")
 SAE = ("Canales del SAE", "https://www.utp.edu.pe/web/estudiantes/sae")
 STUDENTS = ("Servicios para estudiantes UTP", "https://www.utp.edu.pe/web/estudiantes")
+APP = ("App UTP+", "https://www.utp.edu.pe/web/utpmas")
+MATRICULA = ("Información de matrícula UTP", "https://www.utp.edu.pe/matricula")
 
 GUIDES = OrderedDict({
     "clave": {
@@ -35,8 +39,26 @@ GUIDES = OrderedDict({
         "follow": "Si un curso no aparece, revisa qué cursos figuran en tu matrícula en UTP+ Portal. Puedes contactar al SAE con el nombre del curso y de la sección.",
         "links": (FAQ, SAE),
     },
+    "seccion": {
+        "terms": ("seccion", "secciones", "grupo de clase", "mi grupo"),
+        "answer": "En UTP+ Portal, entra en Cursos y revisa los datos del curso y tu horario. Si la sección no aparece o tienes dudas, confírmala con el SAE indicando el curso.",
+        "follow": "Si no ves tu sección, consulta al SAE con el nombre del curso y el horario que figura en el portal.",
+        "links": (FAQ, MATRICULA, SAE),
+    },
+    "notas": {
+        "terms": ("mis notas", "notas", "calificaciones", "promedio", "mis calificaciones"),
+        "answer": "Puedes revisar tus notas en UTP+ App con tu cuenta institucional. Si falta una nota, confirma el registro con el docente del curso o el SAE.",
+        "follow": "Si una nota no aparece, confirma el registro con el docente del curso o consulta al SAE por su canal oficial.",
+        "links": (APP, SAE),
+    },
+    "correo": {
+        "terms": ("correo", "correo utp", "mail", "buzon", "outlook"),
+        "answer": "Abre el acceso al correo desde la página de estudiantes de UTP. Inicia sesión con tu correo institucional. Si tienes problemas para entrar, usa las opciones de recuperación de la guía del SAE.",
+        "follow": "Si no puedes iniciar sesión, consulta las instrucciones de recuperación del SAE en su guía oficial.",
+        "links": (STUDENTS, FAQ),
+    },
     "matricula": {
-        "terms": ("matricula", "matricularme", "inscripcion", "cupo", "turno", "seccion"),
+        "terms": ("matricula", "matricularme", "inscripcion", "cupo", "turno"),
         "answer": "En la página de estudiantes de UTP encontrarás el acceso a Matrícula en Línea. Desde UTP+ Portal también puedes verificar tus cursos matriculados. Consulta el canal oficial para confirmar tu turno y las fechas de tu ciclo.",
         "follow": "Si no encuentras el curso o la sección, consulta al SAE indicando qué curso buscas, tu modalidad y el mensaje que ves en el sistema.",
         "links": (STUDENTS, FAQ),
@@ -62,8 +84,21 @@ GUIDES = OrderedDict({
 })
 FOLLOW = (
     "y si", "y como", "no aparece", "no lo encuentro", "tampoco", "no funciona", "no me deja",
-    "puedes explicar", "que hago", "por que", "entonces",
+    "puedes explicar", "que hago", "por que", "entonces", "y donde", "me puedes explicar",
 )
+LABELS = {
+    "clave": "Recuperación de acceso", "acceso": "Acceso al aula virtual", "pagos": "Pagos",
+    "horario": "Horario de clases", "seccion": "Sección académica", "notas": "Calificaciones",
+    "correo": "Correo institucional", "matricula": "Matrícula", "tramites": "Trámites",
+    "becas": "Becas", "servicios": "Servicios estudiantiles",
+}
+REASON_LABELS = {
+    "riesgo_seguridad": "Límite de seguridad", "datos_sensibles": "Protección de datos",
+    "privacidad": "Privacidad de estudiantes", "instrucciones_internas": "Límites del asistente",
+    "fuera_de_alcance": "Fuera del ámbito universitario", "accion_no_disponible": "Acción fuera del alcance",
+    "sin_referencia": "Necesito más contexto", "sin_evidencia": "Dato que requiere confirmación",
+}
+GREETINGS = {"hola", "hola que tal", "buenas", "buenos dias", "buenas tardes", "buenas noches", "holi"}
 PROMPT = (
     "Selecciona para el estudiante una de las opciones verificadas de la guía UTP. "
     "Devuelve solo el identificador de la opción en el campo seleccion. "
@@ -85,14 +120,29 @@ def choose(question, previous):
         return selected, follow and (selected == previous or "no aparece" in text)
     if follow and previous in GUIDES:
         return previous, True
+    words = re.findall(r"[a-z]{6,}", text)
+    scores = {}
+    for topic, info in GUIDES.items():
+        candidates = [plain(term) for term in info["terms"] if " " not in term and len(term) >= 6]
+        scores[topic] = max(
+            (SequenceMatcher(None, word, term).ratio() for word in words for term in candidates
+             if word[0] == term[0] and abs(len(word) - len(term)) <= 1),
+            default=0.0,
+        )
+    best = max(scores.values(), default=0.0)
+    matches = [topic for topic, score in scores.items() if score == best and score >= .84]
+    if len(matches) == 1:
+        return matches[0], False
     return "", False
 
 
 def redirect(reason, answer):
     return {
         "topic": "", "origen": "Guía UTP", "provider": "guia",
-        "answer": answer, "reason": reason, "can_escalate": False,
-        "links": [{"label": label, "url": url} for label, url in (STUDENTS, SAE)],
+        "answer": answer, "reason": reason, "decision": REASON_LABELS.get(reason, ""),
+        "can_escalate": False,
+        "links": [{"label": label, "url": url} for label, url in (STUDENTS, SAE)]
+        if reason not in {"saludo", "riesgo_seguridad"} else [],
     }
 
 
@@ -100,6 +150,8 @@ def generate(question, previous="", request=urlopen):
     reason = blocked(question)
     if reason:
         return redirect(reason, TEXT[reason])
+    if re.sub(r"[^a-z ]", "", plain(question)).strip() in GREETINGS:
+        return redirect("saludo", "¡Hola! Soy el asistente de UTP+Chat. Puedes preguntarme por tus clases, matrícula, pagos o trámites.")
     if requires_official_confirmation(question):
         return redirect(
             "sin_evidencia",
@@ -131,7 +183,7 @@ def generate(question, previous="", request=urlopen):
         "modelo_local": "IA local (Qwen) con referencia UTP",
         "guia": "Guía UTP",
     }[provider]
-    return {"topic": topic, "origen": origin, "provider": provider,
+    return {"topic": topic, "origen": origin, "provider": provider, "decision": f"Tema: {LABELS[topic]}",
             "model": result.model if result else "", "can_escalate": True,
             "answer": options[result.values["seleccion"]] if result else answer,
             "links": [{"label": label, "url": url} for label, url in guide["links"]]}
